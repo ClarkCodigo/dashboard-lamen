@@ -7,38 +7,38 @@ LAMENS = PASTA / "lamens.csv"
 
 
 def ler_lamen():
-    """Lê as linhas brutas do arquivo CSV e retorna uma lista de dicionários."""
-    lamen = []
+    """Lê as linhas brutas do arquivo CSV no modo 'r' (Aula 4)."""
+    lamens = []
     try:
-        with open(LAMENS, "r", encoding="utf-8") as arquivo:
+        with open(LAMENS, "r", encoding="utf-8", newline="") as arquivo:
             leitor = csv.DictReader(arquivo)
-            for linha in leitor:
-                lamen.append(linha)
+            lamens = [linha for linha in leitor]
     except FileNotFoundError:
         print("O arquivo lamens.csv não foi encontrado.")
-    except Exception as error:
-        print("Algum erro aconteceu na leitura do arquivo:", error)
+    except Exception as erro:
+        print("Erro ao ler o arquivo:", erro)
 
-    return lamen
+    return lamens
 
 
-def preparar_lamen(prato):
-    """Recebe os dados brutos e formata os tipos de dados necessários."""
+def preparar_lamen(dados_brutos):
+    """Limpa os textos e converte a nota para float sem alterar o original (Aula 4)."""
     pratos = []
-    for ingredientes in prato:
+    for item in dados_brutos:
+        copia = item.copy()
         try:
-            estrelas = float(ingredientes.get("estrelas", 0))
+            estrelas = float(copia.get("estrelas", 0))
         except (ValueError, TypeError):
             estrelas = 0.0
 
-        livro = {
-            "variedade": ingredientes.get("variedade", "Desconhecido"),
-            "marca": ingredientes.get("marca", "Desconhecido"),
-            "estilo": ingredientes.get("estilo", "N/A"),
-            "pais": ingredientes.get("pais", "Desconhecido"),
+        copia.update({
+            "variedade": copia.get("variedade", "").strip(),
+            "marca": copia.get("marca", "").strip(),
+            "estilo": copia.get("estilo", "").strip() ,
+            "pais": copia.get("pais", "").strip(),
             "estrelas": estrelas,
-        }
-        pratos.append(livro)
+        })
+        pratos.append(copia)
 
     return pratos
 
@@ -50,11 +50,11 @@ def carregar_lamens():
 
 
 def calcular_nota_media(lamens):
-    """Calcula a nota média dos lámens fornecidos."""
-    if not lamens:
+    """Calcula a nota média ignorando registros sem avaliação (0.0)."""
+    notas_validas = [item["estrelas"] for item in lamens if item["estrelas"] > 0]
+    if not notas_validas:
         return 0.0
-    total = sum(item["estrelas"] for item in lamens)
-    return total / len(lamens)
+    return sum(notas_validas) / len(notas_validas)
 
 
 def contar_cinco_estrelas(lamens):
@@ -63,11 +63,10 @@ def contar_cinco_estrelas(lamens):
 
 
 def encontrar_polos(lamens):
-    """Retorna o item com a maior avaliação e o com a menor avaliação"""
-    if not lamens:
+    """Retorna uma tupla (maior, menor) com os polos de avaliação (Aula 5 - Tuplas e Lambda)."""
+    validos = [lamen for lamen in lamens if lamen.get("estrelas", 0) > 0]
+    if not validos:
         return None
-    
-    validos = [lamen for lamen in lamens if lamen.get("estrelas") > 0]
 
     maior = max(validos, key=lambda lamen: lamen["estrelas"])
     menor = min(validos, key=lambda lamen: lamen["estrelas"])
