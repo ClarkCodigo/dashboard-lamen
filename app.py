@@ -128,10 +128,6 @@ def renderizar_favoritos(catalogo):
     favoritos = dados.carregar_favoritos()
 
     faltantes = dados.paises_nao_favoritados(catalogo, favoritos)
-    st.info(
-        f"Países ainda não salvos nos favoritos ({len(faltantes)}): "
-        + (", ".join(faltantes) if faltantes else "Todos os países já foram salvos!")
-    )
 
     if not favoritos:
         st.warning("Nenhum lámen salvo nos favoritos ainda. Adicione algum na aba Catálogo!")
