@@ -58,8 +58,8 @@ def calcular_nota_media(lamens):
 
 
 def contar_cinco_estrelas(lamens):
-    """Conta a quantidade de lámens com nota 5.0 ou superior."""
-    return sum(1 for item in lamens if item["estrelas"] >= 5.0)
+    """Conta lámens com nota 5.0 ou superior usando List Comprehension (Aula 5)."""
+    return len([item for item in lamens if item["estrelas"] >= 5.0])
 
 
 def encontrar_polos(lamens):
@@ -72,6 +72,44 @@ def encontrar_polos(lamens):
     menor = min(validos, key=lambda lamen: lamen["estrelas"])
 
     return (maior, menor)
+
+
+def buscar_por_nome(lamens, termo):
+    """Busca por variedade usando List Comprehension (Aula 5)."""
+    if not termo.strip():
+        return lamens
+    termo = termo.strip().lower()
+    return [item for item in lamens if termo in item["variedade"].lower()]
+
+
+def filtrar_por_pais(lamens, pais):
+    """Filtra por país usando List Comprehension (Aula 5)."""
+    if pais == "Todos":
+        return lamens
+    return [item for item in lamens if item["pais"] == pais]
+
+
+def filtrar_por_estilo(lamens, estilo):
+    """Filtra por estilo usando List Comprehension (Aula 5)."""
+    if estilo == "Todos":
+        return lamens
+    return [item for item in lamens if item["estilo"] == estilo]
+
+
+def filtrar_por_faixa_estrelas(lamens, faixa):
+    """Filtra pela tupla (min_estrelas, max_estrelas) do slider (Aula 5 - Tuplas)."""
+    min_estrelas, max_estrelas = faixa
+    return [item for item in lamens if min_estrelas <= item["estrelas"] <= max_estrelas]
+
+
+def extrair_unicos(lamens, chave):
+    """Extrai valores únicos ordenados usando set() (Aula 5 - Conjuntos)."""
+    return sorted(set([item[chave] for item in lamens if item.get(chave)]))
+
+
+def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
+    """Ordena registros usando sorted() e função lambda (Aula 5 - Lambda)."""
+    return sorted(lamens, key=lambda item: item[chave], reverse=decrescente)
 
 
 if __name__ == "__main__":
