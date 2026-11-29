@@ -52,7 +52,7 @@ def exibir_metricas(lamens):
     qtd_top = dados.contar_cinco_estrelas(lamens)
     col3.metric("Lámens Nota 5", qtd_top)
 
-    # Desempacotamento de tupla retornada por encontrar_polos (Aula 5 - Tuplas)
+    # Desempacotamento de tupla retornada por encontrar_polos
     polos = dados.encontrar_polos(lamens)
     if polos:
         maior, menor = polos
@@ -63,15 +63,8 @@ def exibir_metricas(lamens):
         col5.caption(f"{menor['marca']} - {menor['variedade']}")
 
 
-def main():
-    st.set_page_config(page_title="Lámens pelo mundo", page_icon="🍜", layout="wide")
-    st.title("🍜 Lámens do Mundo")
-
-    lamens = dados.carregar_lamens()
-    if not lamens:
-        st.error("Nenhum dado encontrado no arquivo CSV.")
-        return
-
+def renderizar_catalogo(lamens):
+    """Renderiza a aba do catálogo com filtros encadeados, slider, ordenação e favoritos."""
     col_busca, col_pais, col_estilo = st.columns([2, 1, 1])
 
     termo = col_busca.text_input("Buscar por Variedade / Nome", placeholder="Ex: Tonkotsu, Shio...")
@@ -111,9 +104,76 @@ def main():
 
     if not ordenados:
         st.warning("Nenhum lámen encontrado com os filtros aplicados.")
-    else:
-        st.write(f"Lámens encontrados: **{len(ordenados)}**")
-        st.dataframe(montar_tabela(ordenados), use_container_width=True)
+        return
+
+    st.write(f"Lámens encontrados: **{len(ordenados)}**")
+    st.dataframe(montar_tabela(ordenados), use_container_width=True)
+
+    st.subheader("Salvar nos Favoritos")
+    opcoes_salvar = {
+        f"{item['variedade']} ({item['marca']} - {item['pais']})": item
+        for item in ordenados
+    }
+    escolha = st.selectbox("Escolha um lámen para favoritar", list(opcoes_salvar.keys()))
+
+    if st.button("⭐ Salvar nos Favoritos"):
+        if dados.adicionar_favorito(opcoes_salvar[escolha]):
+            st.success("Seu Lámem favorito foi salvo!")
+        else:
+            st.info("Este lámen já está nos seus favoritos.")
+
+
+def renderizar_favoritos(catalogo):
+    """Renderiza a aba de favoritos com conjuntos (set), detalhes (.items) e remoção CSV."""
+    favoritos = dados.carregar_favoritos()
+
+    faltantes = dados.paises_nao_favoritados(catalogo, favoritos)
+    st.info(
+        f"Países ainda não salvos nos favoritos ({len(faltantes)}): "
+        + (", ".join(faltantes) if faltantes else "Todos os países já foram salvos!")
+    )
+
+    if not favoritos:
+        st.warning("Nenhum lámen salvo nos favoritos ainda. Adicione algum na aba Catálogo!")
+        return
+
+    exibir_metricas(favoritos)
+    st.divider()
+    st.dataframe(montar_tabela(favoritos), use_container_width=True)
+
+    # AULA 4: Remoção com reescrita CSV (modo "w") e exibição de detalhes com .items()
+    st.subheader("Gerenciar Favoritos")
+    opcoes = {f"{item['variedade']} ({item['marca']})": item for item in favoritos}
+    selecionado = st.selectbox("Selecione um favorito", list(opcoes.keys()))
+    item_alvo = opcoes[selecionado]
+
+    with st.expander("Ver detalhes do registro"):
+        for chave, valor in item_alvo.items():  # .items() percorre chave e valor
+            st.write(f"**{chave.capitalize()}:** {valor}")
+
+    if st.button("Remover dos Favoritos"):
+        if dados.remover_favorito(favoritos, item_alvo["variedade"], item_alvo["marca"]):
+            st.success("Favorito removido!")
+            st.rerun()
+
+
+def main():
+    st.set_page_config(page_title="Lámens pelo mundo", page_icon="🍜", layout="wide")
+    st.title("🍜 Lámens do Mundo")
+
+    lamens = dados.carregar_lamens()
+    if not lamens:
+        st.error("Nenhum dado encontrado no arquivo CSV.")
+        return
+
+    # AULA 4: Organização do aplicativo em duas abas com st.tabs
+    aba_catalogo, aba_favoritos = st.tabs(["📊 Catálogo", "⭐ Salvos / Favoritos"])
+
+    with aba_catalogo:
+        renderizar_catalogo(lamens)
+
+    with aba_favoritos:
+        renderizar_favoritos(lamens)
 
 
 if __name__ == "__main__":
