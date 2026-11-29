@@ -2,46 +2,23 @@ import streamlit as st
 import dados
 
 
-def classificar_nota(nota):
-    """Classifica a avaliação em uma faixa de texto."""
-    if nota >= 4.5:
-        return "Excelente"
-    elif nota >= 4.0:
-        return "Bom"
-    elif nota >= 3.5:
-        return "Passável"
-    elif nota >= 3.0:
-        return "Ruim"
-    elif nota == 0.0:
-        return "NA"
-    return "Péssimo"
-
-
-def arredondar_estrelas(estrelas):
-    """Formata a nota numérica acompanhada de ícones."""
-    if estrelas > 0:
-        qtd_estrelas = max(1, int(round(estrelas)))
-        return f"{estrelas:.2f} " + ("🍜" * qtd_estrelas)
-    return "NA"
-
-
 def montar_tabela(lamens):
-    """Prepara as linhas para a tabela exibida no Streamlit"""
+    """Prepara as linhas para a tabela exibida no Streamlit."""
     return [
         {
-            "Variedade / Nome": item["variedade"],
-            "Marca": item["marca"],
-            "Estilo": item["estilo"],
-            "País": item["pais"],
-            "Nota": arredondar_estrelas(item["estrelas"]),
-            "Avaliação": classificar_nota(item["estrelas"]),
+            "Variedade / Nome": item.variedade,
+            "Marca": item.marca,
+            "Estilo": item.estilo,
+            "País": item.pais,
+            "Nota": item.formatar_estrelas(),
+            "Avaliação": item.faixa(),
         }
         for item in lamens
     ]
 
 
 def exibir_metricas(lamens):
-    """Exibe os indicadores principais em colunas usando st.metric"""
+    """Exibe os indicadores principais em colunas usando st.metric."""
     col1, col2, col3, col4, col5 = st.columns(5)
 
     col1.metric("Total de Lámens", len(lamens))
@@ -56,11 +33,11 @@ def exibir_metricas(lamens):
     polos = dados.encontrar_polos(lamens)
     if polos:
         maior, menor = polos
-        col4.metric("Maior Avaliação", f"{maior['estrelas']:.2f} 🍜")
-        col4.caption(f"{maior['marca']} - {maior['variedade']}")
+        col4.metric("Maior Avaliação", f"{maior.estrelas:.2f} 🍜")
+        col4.caption(f"{maior.marca} - {maior.variedade}")
 
-        col5.metric("Menor Avaliação", f"{menor['estrelas']:.2f} 🍜")
-        col5.caption(f"{menor['marca']} - {menor['variedade']}")
+        col5.metric("Menor Avaliação", f"{menor.estrelas:.2f} 🍜")
+        col5.caption(f"{menor.marca} - {menor.variedade}")
 
 
 def renderizar_catalogo(lamens):
@@ -111,13 +88,14 @@ def renderizar_catalogo(lamens):
 
     st.subheader("Salvar nos Favoritos")
     opcoes_salvar = {
-        f"{item['variedade']} ({item['marca']} - {item['pais']})": item
+        f"{item.variedade} ({item.marca} - {item.pais})": item
         for item in ordenados
     }
     escolha = st.selectbox("Escolha um lámen para favoritar", list(opcoes_salvar.keys()))
 
     if st.button("⭐ Salvar nos Favoritos"):
-        if dados.adicionar_favorito(opcoes_salvar[escolha]):
+        favoritos = dados.Favoritos(dados.FAVORITOS)
+        if favoritos.adicionar(opcoes_salvar[escolha]):
             st.success("Seu Lámem favorito foi salvo!")
         else:
             st.info("Este lámen já está nos seus favoritos.")
@@ -125,30 +103,30 @@ def renderizar_catalogo(lamens):
 
 def renderizar_favoritos(catalogo):
     """Renderiza a aba de favoritos com conjuntos (set), detalhes (.items) e remoção CSV."""
-    favoritos = dados.carregar_favoritos()
+    favoritos = dados.Favoritos(dados.FAVORITOS)
+    lista_favoritos = favoritos.lista()
 
     faltantes = dados.paises_nao_favoritados(catalogo, favoritos)
 
-    if not favoritos:
+    if not lista_favoritos:
         st.warning("Nenhum lámen salvo nos favoritos ainda. Adicione algum na aba Catálogo!")
         return
 
-    exibir_metricas(favoritos)
+    exibir_metricas(lista_favoritos)
     st.divider()
-    st.dataframe(montar_tabela(favoritos), use_container_width=True)
+    st.dataframe(montar_tabela(lista_favoritos), use_container_width=True)
 
     # AULA 4: Remoção com reescrita CSV (modo "w") e exibição de detalhes com .items()
     st.subheader("Gerenciar Favoritos")
-    opcoes = {f"{item['variedade']} ({item['marca']})": item for item in favoritos}
-    selecionado = st.selectbox("Selecione um favorito", list(opcoes.keys()))
-    item_alvo = opcoes[selecionado]
+    selecionado = st.selectbox("Selecione um favorito", list(favoritos.itens.keys()))
+    item_alvo = favoritos.itens[selecionado]
 
     with st.expander("Ver detalhes do registro"):
-        for chave, valor in item_alvo.items():  # .items() percorre chave e valor
+        for chave, valor in item_alvo.para_dicionario().items():  # .items() percorre chave e valor
             st.write(f"**{chave.capitalize()}:** {valor}")
 
     if st.button("Remover dos Favoritos"):
-        if dados.remover_favorito(favoritos, item_alvo["variedade"], item_alvo["marca"]):
+        if favoritos.remover(selecionado):
             st.success("Favorito removido!")
             st.rerun()
 
