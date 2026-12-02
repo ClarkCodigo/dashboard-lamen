@@ -11,10 +11,30 @@ def montar_tabela(lamens):
             "Estilo": item.estilo,
             "País": item.pais,
             "Nota": item.formatar_estrelas(),
-            "Avaliação": item.faixa(),
         }
         for item in lamens
     ]
+
+
+def montar_tabela_pedidos(favoritos):
+    """Prepara as linhas da tabela de Meus pedidos com os campos exclusivos de favoritos."""
+    linhas = []
+    for chave, item in favoritos.itens.items():
+        extras = favoritos.extras.get(chave, {
+            "minha_nota": 0.0,
+            "comentario": "",
+            "ingredientes_extras": "",
+        })
+        linhas.append({
+            "Nome": item.variedade,
+            "Marca": item.marca,
+            "País": item.pais,
+            "Nota": item.formatar_estrelas(),
+            "Minha Nota": extras["minha_nota"],
+            "Comentário": extras["comentario"],
+            "Ingredientes Extras": extras["ingredientes_extras"],
+        })
+    return linhas
 
 
 def exibir_metricas(lamens):
@@ -139,8 +159,8 @@ def main():
         st.error("Nenhum dado encontrado no arquivo CSV.")
         return
 
-    # Metodo de abas: 1 visual, 2 favoritos
-    aba_catalogo, aba_favoritos = st.tabs(["📊 Catálogo", "⭐ Salvos / Favoritos"])
+    # Metodo de abas: 1 visual, 2 meus pedidos
+    aba_catalogo, aba_favoritos = st.tabs(["📊 Catálogo", "🍜 Meus pedidos"])
 
     with aba_catalogo:
         renderizar_catalogo(lamens)
