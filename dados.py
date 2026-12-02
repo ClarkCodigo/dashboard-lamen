@@ -4,10 +4,11 @@ from pathlib import Path
 # Define o caminho dos arquivos de dados relativo ao script atual
 PASTA           = Path(__file__).parent
 LAMENS          = PASTA / "lamens.csv"
-
 FAVORITOS       = PASTA / "favoritos.csv"
+
 INGREDIENTES    = PASTA / "ingredientes_lamen.csv"
-COLUNAS2        = ("variedade", "marca", "estilo", "pais", "estrelas", "minha_nota", "comentario", "ingredientes_extras")
+COLUNAS         = ("variedade", "marca", "estilo", "pais", "estrelas")
+COLUNAS2        = COLUNAS + ("minha_nota", "comentario", "ingredientes_extras")
 
 
 """
@@ -104,10 +105,25 @@ class Favoritos:
         """Reescreve todo o arquivo de favoritos no modo 'w' com DictWriter."""
         try:
             with open(self.caminho, "w", encoding="utf-8", newline="") as arquivo:
-                escritor = csv.DictWriter(arquivo, fieldnames=list(COLUNAS))
+                escritor = csv.DictWriter(arquivo, fieldnames=list(COLUNAS2))
                 escritor.writeheader()
-                for lamen in self.itens.values():
-                    escritor.writerow(lamen.para_dicionario())
+                for chave, lamen in self.itens.items():
+                    extras = self.extras.get(chave, {
+                        "minha_nota":          0.0,
+                        "comentario":          "",
+                        "ingredientes_extras": "",
+                    })
+                    linha = {
+                        "variedade":           lamen.variedade,
+                        "marca":               lamen.marca,
+                        "estilo":              lamen.estilo,
+                        "pais":                lamen.pais,
+                        "estrelas":            lamen.estrelas,
+                        "minha_nota":          extras["minha_nota"],
+                        "comentario":          extras["comentario"],
+                        "ingredientes_extras": extras["ingredientes_extras"],
+                    }
+                    escritor.writerow(linha)
             return True
         except Exception as erro:
             print("Erro ao salvar favoritos:", erro)
@@ -119,6 +135,11 @@ class Favoritos:
         if chave in self.itens:
             return False
         self.itens[chave] = lamen
+        self.extras[chave] = {
+            "minha_nota":          0.0,
+            "comentario":          "",
+            "ingredientes_extras": "",
+        }
         return self.salvar()
 
     def remover(self, chave):
@@ -126,6 +147,19 @@ class Favoritos:
         if chave not in self.itens:
             return False
         del self.itens[chave]
+        if chave in self.extras:
+            del self.extras[chave]
+        return self.salvar()
+
+    def atualizar_pedido(self, chave, minha_nota, comentario, ingredientes_extras):
+        """Atualiza os campos do pedido e salva no CSV."""
+        if chave not in self.itens:
+            return False
+        self.extras[chave] = {
+            "minha_nota":          minha_nota,
+            "comentario":          comentario,
+            "ingredientes_extras": ingredientes_extras,
+        }
         return self.salvar()
 
     def lista(self):
@@ -248,22 +282,3 @@ def extrair_unicos(lamens, chave):
 
 def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
     return sorted(lamens, key=lambda item: item.para_dicionario()[chave], reverse=decrescente)
-
-
-def paises_nao_favoritados(catalogo, favoritos):
-    """Usa diferença de conjuntos (-) para listar países ainda não salvos (Aula 5 - Sets)."""
-    paises_catalogo = set(extrair_unicos(catalogo, "pais"))
-    paises_favoritos = set(extrair_unicos(favoritos.lista(), "pais"))
-    return sorted(paises_catalogo - paises_favoritos)
-
-
-# Teste de execução individual
-if __name__ == "__main__":
-    dados_carregados = carregar_lamens()
-    if dados_carregados:
-        print(f"Sucesso ao carregar. Total de registros: {len(dados_carregados)}")
-        print(f"Primeiro item: {dados_carregados[0]}")
-        favoritos_teste = Favoritos(FAVORITOS)
-        print(f"Total de favoritos: {len(favoritos_teste.itens)}")
-    else:
-        print("Nenhum dado pôde ser carregado.")
