@@ -39,44 +39,45 @@ def exibir_metricas(lamens):
         col5.metric("Menor Avaliação", f"{menor.estrelas:.2f} 🍜")
         col5.caption(f"{menor.marca} - {menor.variedade}")
 
-
+#Renderização da tabela visual de lamens
 def renderizar_catalogo(lamens):
-    """Renderiza a aba do catálogo com filtros encadeados, slider, ordenação e favoritos."""
+    #Primeiro campo de filtragem: busca, paises, estilo de lamem
     col_busca, col_pais, col_estilo = st.columns([2, 1, 1])
 
-    termo = col_busca.text_input("Buscar por Variedade / Nome", placeholder="Ex: Tonkotsu, Shio...")
-    apos_busca = dados.buscar_por_nome(lamens, termo)
+    termo               = col_busca.text_input("Buscar por Variedade / Nome", placeholder="Ex: Tonkotsu, Shio...")
+    apos_busca          = dados.buscar_por_nome(lamens, termo)
 
-    paises = ["Todos"] + dados.extrair_unicos(apos_busca, "pais")
-    pais_selecionado = col_pais.selectbox("Filtrar por País", paises)
-    apos_pais = dados.filtrar_por_pais(apos_busca, pais_selecionado)
+    paises              = ["Todos"] + dados.extrair_unicos(apos_busca, "pais")
+    pais_selecionado    = col_pais.selectbox("Filtrar por País", paises)
+    apos_pais           = dados.filtrar_por_pais(apos_busca, pais_selecionado)
 
-    estilos = ["Todos"] + dados.extrair_unicos(apos_pais, "estilo")
-    estilo_selecionado = col_estilo.selectbox("Filtrar por Estilo", estilos)
-    apos_estilo = dados.filtrar_por_estilo(apos_pais, estilo_selecionado)
+    estilos             = ["Todos"] + dados.extrair_unicos(apos_pais, "estilo")
+    estilo_selecionado  = col_estilo.selectbox("Filtrar por Estilo", estilos)
+    apos_estilo         = dados.filtrar_por_estilo(apos_pais, estilo_selecionado)
 
+
+    # segundo campo de filtragem: faixa de estrelas, categoria de ordenção, ordem de ordenação
     col_slider, col_ordem, col_direcao = st.columns([2, 1, 1])
 
-    faixa_estrelas = col_slider.slider("Faixa de Estrelas", 0.0, 5.0, (0.0, 5.0), step=0.25)
-    filtrados = dados.filtrar_por_faixa_estrelas(apos_estilo, faixa_estrelas)
+    faixa_estrelas  = col_slider.slider("Faixa de Estrelas", 0.0, 5.0, (0.0, 5.0), step=0.25)
+    filtrados       = dados.filtrar_por_faixa_estrelas(apos_estilo, faixa_estrelas)
 
     opcoes_ordem = {
-        "Nota (Estrelas)": "estrelas",
+        "Nota (Estrelas)":  "estrelas",
         "Variedade / Nome": "variedade",
-        "Marca": "marca",
-        "País": "pais",
+        "Marca":            "marca",
+        "País":             "pais",
     }
-    criterio = col_ordem.selectbox("Ordenar por", list(opcoes_ordem.keys()))
-    direcao = col_direcao.selectbox("Ordem", ["Decrescente", "Crescente"])
-
-    ordenados = dados.ordenar_lamens(
+    criterio        = col_ordem.selectbox("Ordenar por", list(opcoes_ordem.keys()))
+    direcao         = col_direcao.selectbox("Ordem", ["Decrescente", "Crescente"])
+    ordenados       = dados.ordenar_lamens(
         filtrados,
         chave=opcoes_ordem[criterio],
         decrescente=(direcao == "Decrescente"),
     )
 
-    st.divider()
-    exibir_metricas(ordenados)
+    st.divider() #linha de separação
+    exibir_metricas(ordenados) 
     st.divider()
 
     if not ordenados:
@@ -99,14 +100,12 @@ def renderizar_catalogo(lamens):
             st.success("Seu Lámem favorito foi salvo!")
         else:
             st.info("Este lámen já está nos seus favoritos.")
-
-
-def renderizar_favoritos(catalogo):
-    """Renderiza a aba de favoritos com conjuntos (set), detalhes (.items) e remoção CSV."""
-    favoritos = dados.Favoritos(dados.FAVORITOS)
+ 
+#redenrização da tabela de favoritos
+def renderizar_favoritos():
+    """Renderiza a aba de favoritos com detalhes (.items) e remoção CSV."""
+    favoritos       = dados.Favoritos(dados.FAVORITOS)
     lista_favoritos = favoritos.lista()
-
-    faltantes = dados.paises_nao_favoritados(catalogo, favoritos)
 
     if not lista_favoritos:
         st.warning("Nenhum lámen salvo nos favoritos ainda. Adicione algum na aba Catálogo!")
@@ -119,7 +118,7 @@ def renderizar_favoritos(catalogo):
     # AULA 4: Remoção com reescrita CSV (modo "w") e exibição de detalhes com .items()
     st.subheader("Gerenciar Favoritos")
     selecionado = st.selectbox("Selecione um favorito", list(favoritos.itens.keys()))
-    item_alvo = favoritos.itens[selecionado]
+    item_alvo   = favoritos.itens[selecionado]
 
     with st.expander("Ver detalhes do registro"):
         for chave, valor in item_alvo.para_dicionario().items():  # .items() percorre chave e valor
@@ -130,7 +129,7 @@ def renderizar_favoritos(catalogo):
             st.success("Favorito removido!")
             st.rerun()
 
-
+#construçãodo site
 def main():
     st.set_page_config(page_title="Lámens pelo mundo", page_icon="🍜", layout="wide")
     st.title("🍜 Lámens do Mundo")
@@ -140,15 +139,16 @@ def main():
         st.error("Nenhum dado encontrado no arquivo CSV.")
         return
 
-    # AULA 4: Organização do aplicativo em duas abas com st.tabs
+    # Metodo de abas: 1 visual, 2 favoritos
     aba_catalogo, aba_favoritos = st.tabs(["📊 Catálogo", "⭐ Salvos / Favoritos"])
 
     with aba_catalogo:
         renderizar_catalogo(lamens)
 
     with aba_favoritos:
-        renderizar_favoritos(lamens)
+        renderizar_favoritos()
 
 
+#chamada principal para o site
 if __name__ == "__main__":
     main()

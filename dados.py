@@ -2,26 +2,29 @@ import csv
 from pathlib import Path
 
 # Define o caminho dos arquivos de dados relativo ao script atual
-PASTA       = Path(__file__).parent
-LAMENS      = PASTA / "lamens.csv"
-FAVORITOS   = PASTA / "favoritos.csv"
-COLUNAS     = ("variedade", "marca", "estilo", "pais", "estrelas")
+PASTA           = Path(__file__).parent
+LAMENS          = PASTA / "lamens.csv"
+FAVORITOS       = PASTA / "favoritos.csv"
+COLUNAS         = ("variedade", "marca", "estilo", "pais", "estrelas")
+INGREDIENTES    = PASTA / "ingredientes_lamen.csv"
+COLUNAS         = ("variedade", "marca", "estilo", "pais", "estrelas", "minha_nota", "comentario", "ingredientes_extras")
+
 
 """
 Lista de metodos, resumo de cada uso:
 """
 
-#Aula 6 - construção de class para lamem e favoritos
+#Estrutura de Lamen
 
 class Lamen:
-    """Um lámen do catálogo: dados (atributos) + comportamento (métodos)."""
+    """Construção limpa do lamem com todos os dados ja filtrados"""
 
     def __init__(self, variedade, marca, estilo, pais, estrelas):
-        self.variedade = variedade
-        self.marca = marca
-        self.estilo = estilo
-        self.pais = pais
-        self.estrelas = estrelas
+        self.variedade  = variedade
+        self.marca      = marca
+        self.estilo     = estilo
+        self.pais       = pais
+        self.estrelas   = estrelas
 
     def faixa(self):
         """Classifica a avaliação em uma faixa de texto."""
@@ -47,23 +50,24 @@ class Lamen:
     def para_dicionario(self):
         """Retorna os atributos do lámen em um dicionário."""
         return {
-            "variedade": self.variedade,
-            "marca": self.marca,
-            "estilo": self.estilo,
-            "pais": self.pais,
-            "estrelas": self.estrelas,
+            "variedade":    self.variedade,
+            "marca":        self.marca,
+            "estilo":       self.estilo,
+            "pais":         self.pais,
+            "estrelas":     self.estrelas,
         }
 
     def __str__(self):
         return f"{self.variedade} ({self.marca} - {self.pais}) - {self.estrelas:.2f}"
 
+#Estrutura de Favoitos
 
 class Favoritos:
-    """Os favoritos guardados em um dicionário {chave: Lamen} e em um arquivo CSV."""
+    """Unifica todos os metodos necessarios em favoritos, le o arquivo, salva, remove e da as estatiticas."""
 
     def __init__(self, caminho=FAVORITOS):
-        self.caminho = caminho
-        self.itens = {}
+        self.caminho    = caminho
+        self.itens      = {}
         self.carregar()
 
     def carregar(self):
@@ -112,14 +116,6 @@ class Favoritos:
         del self.itens[chave]
         return self.salvar()
 
-    def total(self):
-        """Retorna a quantidade total de favoritos."""
-        return len(self.itens)
-
-    def paises(self):
-        """Retorna os países únicos presentes nos favoritos."""
-        return sorted(set([item.pais for item in self.itens.values() if item.pais]))
-
     def lista(self):
         """Retorna os favoritos como uma lista de objetos Lamen."""
         return list(self.itens.values())
@@ -150,11 +146,11 @@ def preparar_lamen(dados_brutos):
             estrelas = 0.0
 
         lamen = Lamen(
-            variedade=item.get("variedade", "").strip(),
-            marca=item.get("marca", "").strip(),
-            estilo=item.get("estilo", "").strip(),
-            pais=item.get("pais", "").strip(),
-            estrelas=estrelas,
+            variedade=  item.get("variedade", "").strip(),
+            marca=      item.get("marca", "").strip(),
+            estilo=     item.get("estilo", "").strip(),
+            pais=       item.get("pais", "").strip(),
+            estrelas=   estrelas,
         )
         pratos.append(lamen)
 
@@ -166,6 +162,8 @@ def carregar_lamens():
     brutos = ler_lamen()
     return preparar_lamen(brutos)
 
+
+#Metodos de estatiticas
 
 def calcular_nota_media(lamens):
     """Calcula a nota média ignorando registros sem avaliação (0.0)."""
@@ -179,6 +177,8 @@ def contar_cinco_estrelas(lamens):
     """Conta lámens com nota 5.0 ou superior usando List Comprehension."""
     return len([item for item in lamens if item.estrelas >= 5.0])
 
+
+#Metodos de filtragem
 
 def encontrar_polos(lamens):
     """Retorna uma tupla (maior, menor) com os polos de avaliação."""
@@ -226,7 +226,12 @@ def filtrar_por_faixa_estrelas(lamens, faixa):
 
 
 def extrair_unicos(lamens, chave):
-    return sorted(set([item.para_dicionario()[chave] for item in lamens if item.para_dicionario().get(chave)]))
+    valores = []
+    for item in lamens:
+        valor = item.para_dicionario().get(chave)
+        if valor:
+            valores.append(valor)
+    return sorted(set(valores))
 
 
 def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
@@ -235,18 +240,18 @@ def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
 
 def paises_nao_favoritados(catalogo, favoritos):
     """Usa diferença de conjuntos (-) para listar países ainda não salvos (Aula 5 - Sets)."""
-    paises_catalogo = set([item.pais for item in catalogo if item.pais])
-    paises_favoritos = set(favoritos.paises())
+    paises_catalogo = set(extrair_unicos(catalogo, "pais"))
+    paises_favoritos = set(extrair_unicos(favoritos.lista(), "pais"))
     return sorted(paises_catalogo - paises_favoritos)
 
 
+# Teste de execução individual
 if __name__ == "__main__":
-    # Teste de execução individual
     dados_carregados = carregar_lamens()
     if dados_carregados:
         print(f"Sucesso ao carregar. Total de registros: {len(dados_carregados)}")
         print(f"Primeiro item: {dados_carregados[0]}")
         favoritos_teste = Favoritos(FAVORITOS)
-        print(f"Total de favoritos: {favoritos_teste.total()}")
+        print(f"Total de favoritos: {len(favoritos_teste.itens)}")
     else:
         print("Nenhum dado pôde ser carregado.")
