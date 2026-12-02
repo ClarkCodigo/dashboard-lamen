@@ -1,7 +1,7 @@
 # Nome do app - Dashbord Lamen
 
 **Membros:** 
-Pedro Farias Ferreira, João Pedro, Arthur Sevilha Coelho
+Pedro Farias Ferreira
 
 **Dataset:**
 lamens.csv + [link da fonte original](https://www.theramenrater.com/resources-2/the-list/)
@@ -24,13 +24,13 @@ lamens.csv + [link da fonte original](https://www.theramenrater.com/resources-2/
 
 
 ## Funcionalidade extra
-- [] Mais bem classificado (quantidade de estrelas), no país
+- Incluir pedido com ingredientes extras
 
 ## Como rodar
  **configuração basica do streamlit, deve ser configurado para esse projeto**
 
 ```
-    # Criar o ambiente
+# Criar o ambiente
 python -m venv .venv
 
 # Libera permissão de execução na sessão atual

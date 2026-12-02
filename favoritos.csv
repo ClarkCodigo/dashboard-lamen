@@ -1,4 +1,5 @@
-variedade,marca,estilo,pais,estrelas
-Momosan Ramen Tonkotsu,Sapporo Ichiban,Pack,United States,5.0
-Spicy Gamjatang,Nongshim,Pack,South Korea,5.0
-Noodles With Chili Mala Sauce,Mazendo,Pack,Taiwan,5.0
+variedade,marca,estilo,pais,estrelas,minha_nota,comentario,ingredientes_extras
+Momosan Ramen Tonkotsu,Sapporo Ichiban,Pack,United States,5.0,0.0,,
+Spicy Gamjatang,Nongshim,Pack,South Korea,5.0,0.0,,
+Noodles With Chili Mala Sauce,Mazendo,Pack,Taiwan,5.0,0.0,,
+Cup Nooldes Nice Pork Shoyu (New Version),Nissin,Cup,Japan,5.0,4.5,"Um belo prato, rapido e que enche bem",Macarrão (200g) (R$ 12.90); Ovo marinado (2 unidades) (R$ 4.50); Peito de frango desfiado (150g) (R$ 7.50); creme cheese (R$ 3.00)

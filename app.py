@@ -14,23 +14,6 @@ def montar_tabela(lamens):
     ]
 
 
-def montar_tabela_pedidos(favoritos):
-    """Prepara as linhas da tabela de Meus pedidos com os campos exclusivos de favoritos."""
-    linhas = []
-    for chave, item in favoritos.itens.items():
-        extras = favoritos.obter_extras(chave)
-        linhas.append({
-            "Nome": item.variedade,
-            "Marca": item.marca,
-            "País": item.pais,
-            "Nota": item.formatar_estrelas(),
-            "Minha Nota": extras["minha_nota"],
-            "Comentário": extras["comentario"],
-            "Ingredientes Extras": extras["ingredientes_extras"],
-        })
-    return linhas
-
-
 def exibir_metricas(lamens):
     """Exibe os indicadores principais em colunas usando st.metric."""
     col1, col2, col3, col4, col5 = st.columns(5)
@@ -125,32 +108,72 @@ def renderizar_favoritos():
         st.warning("Nenhum lámen salvo nos favoritos ainda. Adicione algum na aba Catálogo!")
         return
 
-    exibir_metricas(lista_favoritos)
-    st.divider()
-    st.dataframe(montar_tabela_pedidos(favoritos), use_container_width=True)
-
     # AULA 4: Remoção com reescrita CSV (modo "w") e exibição de detalhes com .items()
     st.subheader("Gerenciar Meus Pedidos")
-    selecionado = st.selectbox("Selecione um pedido", list(favoritos.itens.keys()))
+    col_select, col_busca_fav = st.columns([2, 1])
+
+    busca_fav = col_busca_fav.text_input("Buscar por nome", placeholder="Ex: Momosan...")
+    chaves_filtradas = [
+        chave for chave in favoritos.itens.keys()
+        if not busca_fav.strip() or busca_fav.strip().lower() in favoritos.itens[chave].variedade.lower()
+    ]
+    if not chaves_filtradas:
+        st.warning("Nenhum pedido encontrado com esse nome.")
+        return
+
+    selecionado = col_select.selectbox("Selecione um pedido", chaves_filtradas)
     item_alvo   = favoritos.itens[selecionado]
     extras_alvo = favoritos.obter_extras(selecionado)
 
-    with st.expander("Ver detalhes do registro"):
-        for chave, valor in item_alvo.para_dicionario().items():  # .items() percorre chave e valor
-            st.write(f"**{chave.capitalize()}:** {valor}")
-        for chave, valor in extras_alvo.items():
-            st.write(f"**{chave.capitalize()}:** {valor}")
+    st.divider()
+    col_nome, col_marca, col_nota_view = st.columns([2, 1, 1])
+    col_nome.write("**Nome**")
+    col_nome.write(item_alvo.variedade)
+    col_marca.write("**Marca**")
+    col_marca.write(item_alvo.marca)
+    col_nota_view.write("**Nota (Minha nota)**")
+    col_nota_view.write(f"{extras_alvo['minha_nota']:.2f} 🍜")
 
+    col_lista_ing, col_comentario = st.columns([1, 2])
+    col_lista_ing.write("**Ingredientes e Preço**")
+    atuais = [i.strip() for i in extras_alvo["ingredientes_extras"].split(";") if i.strip()]
+    if atuais:
+        tabela_ing = []
+        for ing_texto in atuais:
+            if "(R$ " in ing_texto:
+                partes = ing_texto.split("(R$ ")
+                nome_ing = "(R$ ".join(partes[:-1]).strip()
+                preco_ing = "R$ " + partes[-1][:-1]
+            else:
+                nome_ing = ing_texto
+                preco_ing = "R$ 0.00"
+            tabela_ing.append({"Ingrediente": nome_ing, "Preço": preco_ing})
+        col_lista_ing.dataframe(tabela_ing, use_container_width=True)
+    else:
+        col_lista_ing.info("Nenhum ingrediente extra.")
+
+    col_comentario.write("**Comentário**")
+    col_comentario.text_area(
+        "Comentário salvo",
+        value=extras_alvo["comentario"],
+        height=180,
+        disabled=True,
+        label_visibility="collapsed",
+        key=f"view_comentario_{selecionado}",
+    )
+
+    st.divider()
     ingredientes_csv = dados.carregar_ingredientes()
     opcoes_ing = [f"{ing['nome']} (R$ {ing['preco']:.2f})" for ing in ingredientes_csv]
 
     col_nota, col_ing_lista, _, col_ing_nome, col_ing_preco = st.columns([1, 2, 0.2, 2, 1])
-    nova_nota = col_nota.number_input("Minha nota", min_value=0.0, max_value=5.0, value=float(extras_alvo["minha_nota"]), step=0.25)
-    ings_selecionados = col_ing_lista.multiselect("Ingredientes extras", opcoes_ing, placeholder="Escolha um ou mais...")
-    novo_ing_nome = col_ing_nome.text_input("Novo ingrediente (nome)", placeholder="Ex: Ovo cozido")
-    novo_ing_preco = col_ing_preco.text_input("Preço (padrão 0.0)", placeholder="Ex: 5.0")
 
-    novo_comentario = st.text_input("Comentário", value=extras_alvo["comentario"], placeholder="Escreva seu comentário...")
+    nova_nota           = col_nota.number_input("Minha nota", min_value=0.0, max_value=5.0, value=float(extras_alvo["minha_nota"]), step=0.25, key=f"nota_{selecionado}")
+    ings_selecionados   = col_ing_lista.multiselect("Ingredientes extras", opcoes_ing, placeholder="Escolha um ou mais...")
+    novo_ing_nome       = col_ing_nome.text_input("Novo ingrediente (nome)", placeholder="Ex: Ovo cozido")
+    novo_ing_preco      = col_ing_preco.text_input("Preço (padrão 0.0)", placeholder="Ex: 5.0")
+
+    novo_comentario = st.text_input("Comentário", value=extras_alvo["comentario"], placeholder="Escreva seu comentário...", key=f"comentario_{selecionado}")
 
     if st.button("💾 Salvar alterações do pedido"):
         lista_novos = [item for item in ings_selecionados]
@@ -159,7 +182,6 @@ def renderizar_favoritos():
             if ing:
                 lista_novos.append(f"{ing['nome']} (R$ {ing['preco']:.2f})")
 
-        atuais = [i.strip() for i in extras_alvo["ingredientes_extras"].split(";") if i.strip()]
         for item in lista_novos:
             if item not in atuais:
                 atuais.append(item)

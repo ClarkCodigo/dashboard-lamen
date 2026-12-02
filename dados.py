@@ -16,7 +16,6 @@ Lista de metodos, resumo de cada uso:
 """
 
 #Estrutura de Lamen
-
 class Lamen:
     """Construção limpa do lamem com todos os dados ja filtrados"""
 
@@ -60,7 +59,7 @@ class Favoritos:
 
     def carregar(self):
         """Lê os favoritos do arquivo CSV no modo 'r'."""
-        self.itens = {}
+        self.itens  = {}
         self.extras = {}
         brutos = []
         try:
@@ -196,7 +195,6 @@ def carregar_lamens():
 
 
 #Metodos de estatiticas
-
 def calcular_nota_media(lamens):
     """Calcula a nota média ignorando registros sem avaliação (0.0)."""
     notas_validas = [item.estrelas for item in lamens if item.estrelas > 0]
@@ -211,7 +209,6 @@ def contar_cinco_estrelas(lamens):
 
 
 #Metodos de filtragem
-
 def encontrar_polos(lamens):
     """Retorna uma tupla (maior, menor) com os polos de avaliação."""
     maior = None
@@ -270,6 +267,7 @@ def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
     return sorted(lamens, key=lambda item: item.para_dicionario()[chave], reverse=decrescente)
 
 
+#Chamada da segunda lista
 def carregar_ingredientes():
     """Lê os ingredientes extras de ingredientes_lamen.csv no modo 'r'."""
     lista = []
@@ -291,7 +289,7 @@ def carregar_ingredientes():
         print("Erro ao ler ingredientes:", erro)
     return lista
 
-
+#Incluir extras
 def adicionar_ingrediente(nome, preco_texto):
     """Adiciona um novo ingrediente ao ingredientes_lamen.csv (preço padrão 0.0)."""
     nome = nome.strip()
