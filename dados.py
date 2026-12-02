@@ -4,10 +4,10 @@ from pathlib import Path
 # Define o caminho dos arquivos de dados relativo ao script atual
 PASTA           = Path(__file__).parent
 LAMENS          = PASTA / "lamens.csv"
+
 FAVORITOS       = PASTA / "favoritos.csv"
-COLUNAS         = ("variedade", "marca", "estilo", "pais", "estrelas")
 INGREDIENTES    = PASTA / "ingredientes_lamen.csv"
-COLUNAS         = ("variedade", "marca", "estilo", "pais", "estrelas", "minha_nota", "comentario", "ingredientes_extras")
+COLUNAS2        = ("variedade", "marca", "estilo", "pais", "estrelas", "minha_nota", "comentario", "ingredientes_extras")
 
 
 """
@@ -68,11 +68,13 @@ class Favoritos:
     def __init__(self, caminho=FAVORITOS):
         self.caminho    = caminho
         self.itens      = {}
+        self.extras     = {}
         self.carregar()
 
     def carregar(self):
         """Lê os favoritos do arquivo CSV no modo 'r'."""
         self.itens = {}
+        self.extras = {}
         brutos = []
         try:
             with open(self.caminho, "r", encoding="utf-8", newline="") as arquivo:
@@ -84,9 +86,19 @@ class Favoritos:
             print("Erro ao ler favoritos:", erro)
             return
 
-        for lamen in preparar_lamen(brutos):
+        for linha in brutos:
+            lamen = preparar_lamen([linha])[0]
             chave = f"{lamen.variedade} ({lamen.marca})"
             self.itens[chave] = lamen
+            try:
+                minha_nota = float(linha.get("minha_nota", 0))
+            except (ValueError, TypeError):
+                minha_nota = 0.0
+            self.extras[chave] = {
+                "minha_nota":          minha_nota,
+                "comentario":          linha.get("comentario", "").strip(),
+                "ingredientes_extras": linha.get("ingredientes_extras", "").strip(),
+            }
 
     def salvar(self):
         """Reescreve todo o arquivo de favoritos no modo 'w' com DictWriter."""
