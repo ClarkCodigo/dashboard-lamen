@@ -4,15 +4,13 @@ import dados
 
 def montar_tabela(lamens):
     """Prepara as linhas para a tabela exibida no Streamlit."""
-    return [
-        {
+    return [{
             "Variedade / Nome": item.variedade,
             "Marca": item.marca,
             "Estilo": item.estilo,
             "País": item.pais,
             "Nota": item.formatar_estrelas(),
-        }
-        for item in lamens
+        }for item in lamens
     ]
 
 
@@ -20,11 +18,7 @@ def montar_tabela_pedidos(favoritos):
     """Prepara as linhas da tabela de Meus pedidos com os campos exclusivos de favoritos."""
     linhas = []
     for chave, item in favoritos.itens.items():
-        extras = favoritos.extras.get(chave, {
-            "minha_nota": 0.0,
-            "comentario": "",
-            "ingredientes_extras": "",
-        })
+        extras = favoritos.obter_extras(chave)
         linhas.append({
             "Nome": item.variedade,
             "Marca": item.marca,
@@ -133,18 +127,49 @@ def renderizar_favoritos():
 
     exibir_metricas(lista_favoritos)
     st.divider()
-    st.dataframe(montar_tabela(lista_favoritos), use_container_width=True)
+    st.dataframe(montar_tabela_pedidos(favoritos), use_container_width=True)
 
     # AULA 4: Remoção com reescrita CSV (modo "w") e exibição de detalhes com .items()
-    st.subheader("Gerenciar Favoritos")
-    selecionado = st.selectbox("Selecione um favorito", list(favoritos.itens.keys()))
+    st.subheader("Gerenciar Meus Pedidos")
+    selecionado = st.selectbox("Selecione um pedido", list(favoritos.itens.keys()))
     item_alvo   = favoritos.itens[selecionado]
+    extras_alvo = favoritos.obter_extras(selecionado)
 
     with st.expander("Ver detalhes do registro"):
         for chave, valor in item_alvo.para_dicionario().items():  # .items() percorre chave e valor
             st.write(f"**{chave.capitalize()}:** {valor}")
+        for chave, valor in extras_alvo.items():
+            st.write(f"**{chave.capitalize()}:** {valor}")
 
-    if st.button("Remover dos Favoritos"):
+    ingredientes_csv = dados.carregar_ingredientes()
+    opcoes_ing = [f"{ing['nome']} (R$ {ing['preco']:.2f})" for ing in ingredientes_csv]
+
+    col_nota, col_ing_lista, _, col_ing_nome, col_ing_preco = st.columns([1, 2, 0.2, 2, 1])
+    nova_nota = col_nota.number_input("Minha nota", min_value=0.0, max_value=5.0, value=float(extras_alvo["minha_nota"]), step=0.25)
+    ings_selecionados = col_ing_lista.multiselect("Ingredientes extras", opcoes_ing, placeholder="Escolha um ou mais...")
+    novo_ing_nome = col_ing_nome.text_input("Novo ingrediente (nome)", placeholder="Ex: Ovo cozido")
+    novo_ing_preco = col_ing_preco.text_input("Preço (padrão 0.0)", placeholder="Ex: 5.0")
+
+    novo_comentario = st.text_input("Comentário", value=extras_alvo["comentario"], placeholder="Escreva seu comentário...")
+
+    if st.button("💾 Salvar alterações do pedido"):
+        lista_novos = [item for item in ings_selecionados]
+        if novo_ing_nome.strip():
+            ing = dados.adicionar_ingrediente(novo_ing_nome, novo_ing_preco)
+            if ing:
+                lista_novos.append(f"{ing['nome']} (R$ {ing['preco']:.2f})")
+
+        atuais = [i.strip() for i in extras_alvo["ingredientes_extras"].split(";") if i.strip()]
+        for item in lista_novos:
+            if item not in atuais:
+                atuais.append(item)
+        novos_ingredientes = "; ".join(atuais)
+
+        if favoritos.atualizar_pedido(selecionado, nova_nota, novo_comentario, novos_ingredientes):
+            st.success("Pedido atualizado!")
+            st.rerun()
+
+    if st.button("Remover dos Pedidos"):
         if favoritos.remover(selecionado):
             st.success("Favorito removido!")
             st.rerun()

@@ -27,20 +27,6 @@ class Lamen:
         self.pais       = pais
         self.estrelas   = estrelas
 
-    def faixa(self):
-        """Classifica a avaliação em uma faixa de texto."""
-        if self.estrelas >= 4.5:
-            return "Excelente"
-        elif self.estrelas >= 4.0:
-            return "Bom"
-        elif self.estrelas >= 3.5:
-            return "Passável"
-        elif self.estrelas >= 3.0:
-            return "Ruim"
-        elif self.estrelas == 0.0:
-            return "NA"
-        return "Péssimo"
-
     def formatar_estrelas(self):
         """Formata a nota numérica acompanhada de ícones."""
         if self.estrelas > 0:
@@ -101,6 +87,14 @@ class Favoritos:
                 "ingredientes_extras": linha.get("ingredientes_extras", "").strip(),
             }
 
+    def obter_extras(self, chave):
+        """Retorna os dados extras do pedido ou os valores padrão."""
+        return self.extras.get(chave, {
+            "minha_nota":          0.0,
+            "comentario":          "",
+            "ingredientes_extras": "",
+        })
+
     def salvar(self):
         """Reescreve todo o arquivo de favoritos no modo 'w' com DictWriter."""
         try:
@@ -108,11 +102,7 @@ class Favoritos:
                 escritor = csv.DictWriter(arquivo, fieldnames=list(COLUNAS2))
                 escritor.writeheader()
                 for chave, lamen in self.itens.items():
-                    extras = self.extras.get(chave, {
-                        "minha_nota":          0.0,
-                        "comentario":          "",
-                        "ingredientes_extras": "",
-                    })
+                    extras = self.obter_extras(chave)
                     linha = {
                         "variedade":           lamen.variedade,
                         "marca":               lamen.marca,
@@ -135,11 +125,7 @@ class Favoritos:
         if chave in self.itens:
             return False
         self.itens[chave] = lamen
-        self.extras[chave] = {
-            "minha_nota":          0.0,
-            "comentario":          "",
-            "ingredientes_extras": "",
-        }
+        self.extras[chave] = self.obter_extras(chave)
         return self.salvar()
 
     def remover(self, chave):
