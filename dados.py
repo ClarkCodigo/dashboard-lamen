@@ -282,3 +282,54 @@ def extrair_unicos(lamens, chave):
 
 def ordenar_lamens(lamens, chave="estrelas", decrescente=True):
     return sorted(lamens, key=lambda item: item.para_dicionario()[chave], reverse=decrescente)
+
+
+def carregar_ingredientes():
+    """Lê os ingredientes extras de ingredientes_lamen.csv no modo 'r'."""
+    lista = []
+    try:
+        with open(INGREDIENTES, "r", encoding="utf-8", newline="") as arquivo:
+            leitor = csv.DictReader(arquivo)
+            for linha in leitor:
+                try:
+                    preco = float(linha.get("preco", 0))
+                except (ValueError, TypeError):
+                    preco = 0.0
+                lista.append({
+                    "nome":  linha.get("nome", "").strip(),
+                    "preco": preco,
+                })
+    except FileNotFoundError:
+        return []
+    except Exception as erro:
+        print("Erro ao ler ingredientes:", erro)
+    return lista
+
+
+def adicionar_ingrediente(nome, preco_texto):
+    """Adiciona um novo ingrediente ao ingredientes_lamen.csv (preço padrão 0.0)."""
+    nome = nome.strip()
+    if not nome:
+        return None
+
+    try:
+        preco = float(preco_texto)
+    except (ValueError, TypeError):
+        preco = 0.0
+
+    existentes = carregar_ingredientes()
+    for item in existentes:
+        if item["nome"].lower() == nome.lower():
+            return item
+
+    existentes.append({"nome": nome, "preco": preco})
+    try:
+        with open(INGREDIENTES, "w", encoding="utf-8", newline="") as arquivo:
+            escritor = csv.DictWriter(arquivo, fieldnames=["nome", "preco"])
+            escritor.writeheader()
+            for item in existentes:
+                escritor.writerow(item)
+    except Exception as erro:
+        print("Erro ao salvar ingrediente:", erro)
+
+    return {"nome": nome, "preco": preco}
